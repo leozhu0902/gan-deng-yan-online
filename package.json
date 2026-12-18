@@ -1,0 +1,14 @@
+{
+  "name": "gan-deng-yan-online",
+  "version": "1.0.0",
+  "description": "干瞪眼在线多人联机扑克游戏（支持跨网联机与东北经典口头禅）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/rules.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
