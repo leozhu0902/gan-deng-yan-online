@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>干瞪眼 · 好友聚会线上版</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 大厅页面 -->
+  <div id="lobbyView" class="lobby-view">
+    <div class="lobby-card">
+      <div class="lobby-brand">
+        <div class="brand-cards" aria-hidden="true">
+          <span class="mini-card red">2♥</span>
+          <span class="mini-card joker">王</span>
+          <span class="mini-card dark">A♠</span>
+        </div>
+        <h1>干瞪眼 · 好友聚会</h1>
+        <p class="subtitle">各在各家随时开桌 · 群友专属头像 · 经典口头禅互动</p>
+      </div>
+
+      <div class="profile-section">
+        <label class="field-label">选一个你的头像</label>
+        <div id="avatarPicker" class="avatar-picker"></div>
+
+        <label class="field-label" for="nicknameInput">你的昵称</label>
+        <input id="nicknameInput" class="text-input" type="text" maxlength="12" placeholder="输入昵称，比如：财神爷 / 困宝宝" />
+      </div>
+
+      <div class="lobby-actions">
+        <button id="createRoomBtn" class="btn btn-coral btn-lg">🛋️ 创建好友房间</button>
+        <div class="divider"><span>或者加入朋友房间</span></div>
+        <div class="join-row">
+          <input id="roomCodeInput" class="text-input room-input" type="text" inputmode="numeric" maxlength="6" placeholder="输入4位房间号" />
+          <button id="joinRoomBtn" class="btn btn-teal">加入房间</button>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <button id="lobbyRulesBtn" class="link-btn">📖 查看干瞪眼玩法规则</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 牌桌页面 -->
+  <div id="gameView" class="game-view hidden">
+    <!-- 顶部清爽导航栏 -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button id="copyInviteBtn" class="room-pill" title="点击复制邀请链接发给好友">
+          <span>房号 <strong id="roomCodeDisplay">----</strong></span>
+          <span class="copy-tag">📋 复制链接</span>
+        </button>
+        <div class="stat-pill">🏁 轮次 <strong id="roundProgressDisplay">0/16</strong></div>
+        <div class="stat-pill">🃏 <span id="numDecksLabel">一副牌</span> · 余 <strong id="deckCountDisplay">0</strong></div>
+        <div class="stat-pill">⚡ 倍数 <strong id="multiplierDisplay">×1</strong></div>
+      </div>
+      <div class="top-right">
+        <button id="voiceToggleBtn" class="icon-btn active" title="开启/关闭音效与口头禅语音">🔊 语音开</button>
+        <button id="rulesBtn" class="icon-btn" title="查看规则">📖 规则</button>
+        <button id="leaveBtn" class="icon-btn danger" title="离开房间">退出</button>
+      </div>
+    </header>
+
+    <!-- 明亮客厅桌面主体 -->
+    <main class="table-felt" id="tableFelt">
+      <!-- 对手席位区 -->
+      <section id="opponentsArea" class="opponents-area"></section>
+
+      <!-- 中央出牌桌垫 / 等待开局面板 -->
+      <section class="table-center">
+        <!-- 等待开局面板 -->
+        <div id="waitingPanel" class="waiting-panel hidden">
+          <div class="waiting-header">
+            <h2>等待群友入座中... <span id="seatCountBadge" class="seat-count-badge">1/10人</span></h2>
+            <p class="waiting-sub">把邀请链接发到微信群，朋友点开直接进房（支持 2～10 人）</p>
+          </div>
+          <div class="waiting-code-box">
+            <span class="big-code" id="waitingCodeDisplay">----</span>
+            <button id="waitingCopyBtn" class="btn btn-coral">📋 复制邀请链接</button>
+          </div>
+
+          <div id="hostControls" class="host-controls hidden">
+            <div class="setting-row">
+              <span>牌副选择：</span>
+              <div class="score-chips" id="numDecksChips">
+                <button class="chip" data-decks="1">🃏 一副牌 (54张)</button>
+                <button class="chip" data-decks="2">🃏🃏 两副牌 (108张)</button>
+              </div>
+            </div>
+            <div id="twoDeckRecommendTip" class="recommend-tip hidden">💡 当前人数较多，建议切换为「两副牌 (108张)」更尽兴！</div>
+            <div class="setting-row">
+              <span>对局轮数：</span>
+              <div class="score-chips" id="maxRoundsChips">
+                <button class="chip" data-rounds="16">16 轮</button>
+                <button class="chip" data-rounds="32">32 轮</button>
+                <button class="chip" data-rounds="48">48 轮</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span>每张记分：</span>
+              <div class="score-chips" id="baseScoreChips">
+                <button class="chip" data-score="1">1分</button>
+                <button class="chip" data-score="2">2分</button>
+                <button class="chip" data-score="5">5分</button>
+                <button class="chip" data-score="10">10分</button>
+              </div>
+            </div>
+            <div class="host-btn-row">
+              <button id="addBotBtn" class="btn btn-soft">🤖 添加人机陪玩</button>
+              <button id="startGameBtn" class="btn btn-teal btn-lg">🎴 开始发牌</button>
+            </div>
+          </div>
+
+          <div id="guestWaitingTip" class="guest-tip hidden">
+            已入座！当前设置：<strong id="guestRoomConfig">一副牌 · 1分</strong>，等待房主发牌...
+          </div>
+        </div>
+
+        <!-- 对局中桌面出牌区 -->
+        <div id="playTablePanel" class="play-table-panel hidden">
+          <div id="eventBanner" class="event-banner"></div>
+          <div class="table-mat">
+            <div id="tablePlayCards" class="table-play-cards"></div>
+            <div id="tablePlayMeta" class="table-play-meta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 底部自己区域 -->
+      <section class="my-area">
+        <!-- 自己的气泡 -->
+        <div id="myBubble" class="speech-bubble my-bubble hidden"></div>
+
+        <!-- 实时接牌/出牌高亮提示条 -->
+        <div id="turnHintBar" class="turn-hint-bar hidden"></div>
+
+        <!-- 快捷口头禅热键条 -->
+        <div class="quick-hotbar">
+          <span class="hotbar-label">口头禅：</span>
+          <button class="hot-phrase" data-phrase="gunduzi">😤 滚犊子</button>
+          <button class="hot-phrase" data-phrase="zhanan">😏 渣男，渣男</button>
+          <button class="hot-phrase" data-phrase="nainaipai">👵 奶奶牌</button>
+          <button id="openChatDrawerBtn" class="hot-phrase more-btn">💬 打字</button>
+        </div>
+
+        <!-- 出牌操作栏 -->
+        <div class="action-bar">
+          <div class="my-profile-badge">
+            <div id="myAvatar" class="avatar-box avatar-md"></div>
+            <div class="my-meta">
+              <div class="my-name-row">
+                <span id="myName">我</span>
+                <span id="myDealerTag" class="dealer-tag hidden">庄</span>
+                <span id="myTurnTag" class="turn-tag hidden">轮到你了</span>
+              </div>
+              <div class="my-score">积分: <strong id="myScore">0</strong> · 手牌: <strong id="myCardCount">0</strong> 张</div>
+            </div>
+          </div>
+
+          <div id="playButtons" class="play-buttons hidden">
+            <button id="passBtn" class="btn btn-soft">要不起 / 过</button>
+            <button id="hintBtn" class="btn btn-mint-outline">💡 提示</button>
+            <button id="clearBtn" class="btn btn-soft">重选</button>
+            <button id="playBtn" class="btn btn-coral">出牌</button>
+          </div>
+        </div>
+
+        <!-- 手牌区 -->
+        <div id="myHand" class="my-hand"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 口头禅与聊天抽屉 -->
+  <div id="chatDrawer" class="modal-backdrop hidden">
+    <div class="chat-modal">
+      <div class="modal-header">
+        <h3>🗣️ 经典口头禅 & 群友喊话</h3>
+        <button id="closeChatDrawerBtn" class="close-btn">✕</button>
+      </div>
+      <div id="phraseGrid" class="phrase-grid"></div>
+      <div class="custom-chat-row">
+        <input id="customChatInput" class="text-input" type="text" maxlength="40" placeholder="输入你想喊的话..." />
+        <button id="sendCustomChatBtn" class="btn btn-teal">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本局结算弹窗 -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="result-card">
+      <div class="result-header">
+        <div class="trophy">🎉</div>
+        <h2 id="resultTitle">本局结束</h2>
+        <p id="resultSub"></p>
+      </div>
+      <div id="resultList" class="result-list"></div>
+      <div class="result-actions">
+        <button id="nextRoundBtn" class="btn btn-coral btn-lg hidden">🎴 再来一局</button>
+        <div id="waitNextRoundTip" class="guest-tip hidden">等待房主开启下一局...</div>
+        <button id="closeResultBtn" class="btn btn-soft">查看桌面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全场总积分结算弹窗（16/32/48 轮结束自动弹出） -->
+  <div id="matchSummaryModal" class="modal-backdrop hidden">
+    <div class="result-card match-summary-card">
+      <div class="result-header">
+        <div class="trophy">🏆</div>
+        <h2 id="matchSummaryTitle">全场总积分结算</h2>
+        <p id="matchSummarySub"></p>
+      </div>
+      <div id="matchRankList" class="result-list"></div>
+      <div class="result-actions">
+        <button id="copySummaryBtn" class="btn btn-teal">📋 复制战报发群里</button>
+        <button id="resetMatchBtn" class="btn btn-coral hidden">🔄 开启新一轮牌局</button>
+        <div id="waitResetTip" class="guest-tip hidden">等待房主开启新一轮牌局...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 规则说明弹窗 -->
+  <div id="rulesModal" class="modal-backdrop hidden">
+    <div class="rules-card">
+      <div class="modal-header">
+        <h3>📖 干瞪眼玩法规则</h3>
+        <button id="closeRulesBtn" class="close-btn">✕</button>
+      </div>
+      <div class="rules-body">
+        <ul>
+          <li><strong>发牌：</strong>支持 <strong>2～10 人</strong>，房主可选 <strong>一副牌（54张）</strong> 或 <strong>两副牌（108张）</strong>。庄家抓 <strong>6张</strong> 先出，其余玩家抓 <strong>5张</strong>，剩余为牌堆。</li>
+          <li><strong>核心规则（只大一点）：</strong>
+            <ul>
+              <li><strong>单张：</strong>下家必须出<strong>严格大一点</strong>的牌（如 3→4、K→A），但 <strong>2</strong> 可以通吃 3～A！</li>
+              <li><strong>对子：</strong>严格大一点（如 对3→对4），<strong>对2</strong> 通吃 对3～对A！</li>
+              <li><strong>顺子（≥3张） / 连对（≥2对）：</strong>同张数且严格大一点（不含2，如 345→456、3344→4455）。</li>
+            </ul>
+          </li>
+          <li><strong>智能接牌高亮：</strong>轮到你接牌时，手里能管上的牌会自动<strong>绿框高亮并标注「可接」</strong>，接不上也会直接提醒你，不用费眼找！</li>
+          <li><strong>大小王作赖子：</strong>大小王不能单出，但可当作任意牌来凑对子、顺子、连对或炸弹；<strong>双王为王炸</strong>（最大）！</li>
+          <li><strong>炸弹翻倍：</strong>三张相同（三张炸）＜ 四张炸 ＜ 王炸。每出一次炸弹，本局倍数 <strong>×2</strong>！</li>
+          <li><strong>摸牌机制：</strong>出牌后若其他所有人都“要不起”，则由出牌人赢下本墩、<strong>从牌堆摸1张牌</strong>，并继续领出。</li>
+          <li><strong>胜负与特殊结算规则：</strong>先出完手牌者获胜！输家按剩余张数记分：
+            <ul>
+              <li><strong>剩 1 张免单：</strong>仅剩 1 张普通牌（4～A、2）<strong>不扣分</strong>；但如果这 1 张是 <strong>单 3</strong>，照常扣 1 张分！</li>
+              <li><strong>烂王翻倍：</strong>仅剩 1 张大小王则<strong>翻倍扣分（×2）</strong>；手中剩 2 张及以上且带大小王，手中每剩一张牌均因烂王翻倍（1张王 ×2，2张王 ×4）。</li>
+              <li><strong>被关门（春天）：</strong>整局一张牌都没出过，扣分再 <strong>×2</strong>！</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顶部浮动提示 Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
